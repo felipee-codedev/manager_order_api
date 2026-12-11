@@ -7,16 +7,16 @@ from decimal import Decimal
 
 from order_manager_api.models import Base
 
-class ProductionType(str, Enum):
+class ProductType(str, Enum):
     TYPE_SILVER = "prata"
     TYPE_GOLD = "banhado a ouro"
 
-class Production(Base):
-    __tablename__ = "productions"
+class Product(Base):
+    __tablename__ = "products"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name_product: Mapped[str] = mapped_column(String(100))
-    type: Mapped[ProductionType] = mapped_column(String(50))
+    type: Mapped[ProductType] = mapped_column(String(50))
     code_product: Mapped[str] = mapped_column(String(50))
     description: Mapped[Optional[str]] = mapped_column(Text)
     amount: Mapped[int] = mapped_column(Integer)

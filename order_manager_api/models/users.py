@@ -15,7 +15,8 @@ class User(Base):
     username: Mapped[str] = mapped_column(unique=True)
     password: Mapped[str]
     email: Mapped[str] = mapped_column(unique=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     update_at: Mapped[datetime] = mapped_column(
         onupdate=func.now(), server_default=func.now()
     )
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+   

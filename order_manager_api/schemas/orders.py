@@ -30,7 +30,6 @@ class OrderUpdateSchema(BaseModel):
     description: Optional[str] = None
 
 class OrderPublicSchema(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
     id: int
     reseller_id: int
     status: OrderStatus

@@ -41,3 +41,8 @@ class ResellerPublicSchema(BaseModel):
     status: bool
     created_at: datetime
     updated_at: datetime
+
+class ResellerListPublicSchema(BaseModel):
+    resellers: List[ResellerPublicSchema]
+    offset: int 
+    limit: int

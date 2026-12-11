@@ -45,7 +45,7 @@ class Reseller(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
     cpf: Mapped[str] = mapped_column(String(14), unique=True)
-    phone: Mapped[Optional[str]] = mapped_column(String(20))
+    phone: Mapped[Optional[str]] = mapped_column(String(20), unique=True)
     email: Mapped[str] = mapped_column(String(100), unique=True)
     city: Mapped[ResellerCity] = mapped_column(String(100))
     state: Mapped[ResellerState] = mapped_column(String(100))

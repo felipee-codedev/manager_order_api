@@ -95,6 +95,71 @@ session: AsyncSession = Depends(get_session)):
         "limit": limit
     }
 
+@router.put(
+    path="/{resellers_id}",
+    response_model=ResellerPublicSchema, status_code=status.HTTP_200_OK
+)
+async def update_resellers(reseller_id: int, resellers_update: ResellerUpdateSchema, session: AsyncSession = Depends(get_session)):
+
+    reseller = await session.get(Reseller, reseller_id)
+
+    if not reseller:
+        raise HTTPException(
+            status_code= status.HTTP_404_NOT_FOUND,
+            detail="Reseller not found"
+        )
+
+    reseller_data = resellers_update.model_dump(exclude_unset=True)
+
+    if "name" in reseller_data:
+        name_exists = await session.scalar(select(exists().where(Reseller.name == reseller_data['name']).where(Reseller.id != reseller_id )))
+
+        if name_exists:
+            raise HTTPException(
+                status_code= status.HTTP_400_BAD_REQUEST,
+                detail = 'Name already exist'
+            )
+
+    if "cpf" in reseller_data:
+        cpf_exists = await session.scalar(select(exists().where(Reseller.cpf == reseller_data['cpf']).where(Reseller.id != reseller_id)))
+
+        if cpf_exists:
+            raise HTTPException(
+                status_code= status.HTTP_400_BAD_REQUEST,
+                detail = 'CPF already exist'
+            )
+
+    if "phone" in reseller_data:
+        phone_exists = await session.scalar(select(exists().where(Reseller.phone == reseller_data['phone']).where(Reseller.id != reseller_id)))
+
+        if phone_exists:
+            raise HTTPException(
+                status_code= status.HTTP_400_BAD_REQUEST,
+                detail = 'Phone already exist'
+            )
+
+    if "email" in reseller_data:
+        email_exists = await session.scalar(select(exists().where(Reseller.email == reseller_data['email']).where(Reseller.id != reseller_id)))
+
+        if email_exists:
+            raise HTTPException(
+                status_code= status.HTTP_400_BAD_REQUEST,
+                detail = 'Email already exist'
+            )
+    
+
+
+    for key, value in reseller_data.items():
+        setattr(reseller, key, value)
+
+
+    session.add(reseller)
+    await session.commit()
+    await session.refresh(reseller)
+
+    return reseller
+
+
 @router.delete(
     path="/{reseller_id}", status_code= status.HTTP_204_NO_CONTENT
 )

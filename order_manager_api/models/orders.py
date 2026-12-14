@@ -32,7 +32,7 @@ class Order(Base):
     )
 
     reseller: Mapped["Reseller"] = relationship("Reseller", back_populates="orders")
-    order_items: Mapped[List["OrderItem"]] = relationship("OrderItem", back_populates="order")
+    order_items: Mapped[List["OrderItem"]] = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
 
 
 class OrderItem(Base):

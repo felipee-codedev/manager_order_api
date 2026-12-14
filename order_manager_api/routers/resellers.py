@@ -4,7 +4,7 @@ from sqlalchemy import select, exists
 from typing import Optional
 from order_manager_api.core.database import get_session
 from order_manager_api.models import Reseller
-from order_manager_api.schemas.resellers import ResellerSchema, ResellerUpdateSchema, ResellerPublicSchema
+from order_manager_api.schemas.resellers import ResellerSchema, ResellerUpdateSchema, ResellerPublicSchema, ResellerListPublicSchema
 
 
 router = APIRouter()
@@ -51,9 +51,9 @@ async def create_reseller(reseller: ResellerSchema, session: AsyncSession = Depe
         email = reseller.email,
         city = reseller.city,
         state = reseller.state,
-        adress = reseller.address,
+        address = reseller.address,
         status = reseller.status,
-        commision = reseller.commission
+        commission = reseller.commission
     )
 
     session.add(new_reseller)
@@ -63,7 +63,7 @@ async def create_reseller(reseller: ResellerSchema, session: AsyncSession = Depe
     return new_reseller
 
 @router.get(
-    path="/", response_model=ResellerPublicSchema, status_code= status.HTTP_200_OK 
+    path="/", response_model=ResellerListPublicSchema, status_code= status.HTTP_200_OK 
 )
 async def list_resellers(offset: int = Query(0, ge=0), limit: int = Query(1, ge=1, le=10),
 search: Optional[str] = Query(None, description="Search term for filtering resellers by name or cpf"),
@@ -87,7 +87,7 @@ session: AsyncSession = Depends(get_session)):
 
     result = await session.execute(query)
 
-    resellers = result.scalars.all()
+    resellers = result.scalars().all()
 
     return {
         "resellers": resellers,
@@ -99,7 +99,7 @@ session: AsyncSession = Depends(get_session)):
     path="/{resellers_id}",
     response_model=ResellerPublicSchema, status_code=status.HTTP_200_OK
 )
-async def update_resellers(reseller_id: int, resellers_update: ResellerUpdateSchema, session: AsyncSession = Depends(get_session)):
+async def update_reseller(reseller_id: int, reseller_update: ResellerUpdateSchema, session: AsyncSession = Depends(get_session)):
 
     reseller = await session.get(Reseller, reseller_id)
 
@@ -109,7 +109,7 @@ async def update_resellers(reseller_id: int, resellers_update: ResellerUpdateSch
             detail="Reseller not found"
         )
 
-    reseller_data = resellers_update.model_dump(exclude_unset=True)
+    reseller_data = reseller_update.model_dump(exclude_unset=True)
 
     if "name" in reseller_data:
         name_exists = await session.scalar(select(exists().where(Reseller.name == reseller_data['name']).where(Reseller.id != reseller_id )))
@@ -170,7 +170,7 @@ async def delete_reseller (reseller_id: int, session: AsyncSession = Depends(get
     if not reseller:
         raise HTTPException(
             status=status.HTTP_404_NOT_FOUND,
-            detail="Reseller not exist"
+            detail="Reseller not found"
         )
 
     await session.delete(reseller)

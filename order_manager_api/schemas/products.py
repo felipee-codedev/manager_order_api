@@ -31,3 +31,9 @@ class ProductPublicSchema(BaseModel):
     price: Decimal
     created_at: datetime
     updated_at: datetime
+
+
+class ProductPublicListSchema(BaseModel):
+    products: List[ProductPublicSchema]
+    offset: int 
+    limit: int 

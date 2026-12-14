@@ -49,7 +49,7 @@ class Reseller(Base):
     email: Mapped[str] = mapped_column(String(100), unique=True)
     city: Mapped[ResellerCity] = mapped_column(String(100))
     state: Mapped[ResellerState] = mapped_column(String(100))
-    address: Mapped[Optional[str]] = mapped_column(Text)
+    address: Mapped[str] = mapped_column(Text)
     status: Mapped[bool] = mapped_column(default=True)
     commission: Mapped[ResellerCommission] = mapped_column(String(10))
     created_at: Mapped[datetime] = mapped_column(

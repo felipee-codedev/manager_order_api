@@ -15,9 +15,9 @@ class Product(Base):
     __tablename__ = "products"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name_product: Mapped[str] = mapped_column(String(100))
+    name_product: Mapped[str] = mapped_column(String(100), unique=True)
     type: Mapped[ProductType] = mapped_column(String(50))
-    code_product: Mapped[str] = mapped_column(String(50))
+    code_product: Mapped[str] = mapped_column(String(50), unique=True)
     description: Mapped[Optional[str]] = mapped_column(Text)
     amount: Mapped[int] = mapped_column(Integer)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))

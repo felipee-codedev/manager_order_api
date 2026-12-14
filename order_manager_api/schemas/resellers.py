@@ -12,7 +12,7 @@ class ResellerSchema(BaseModel):
     email: EmailStr
     city: ResellerCity
     state: ResellerState
-    address: Optional[str] = None
+    address: str
     status: bool
     commission: ResellerCommission
 
@@ -37,7 +37,7 @@ class ResellerPublicSchema(BaseModel):
     email: EmailStr
     city: ResellerCity
     state: ResellerState
-    address: Optional[str] = None
+    address: str
     status: bool
     created_at: datetime
     updated_at: datetime

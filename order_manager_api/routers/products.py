@@ -52,8 +52,8 @@ async def create_product(product: ProductSchema, session:AsyncSession = Depends(
     response_model=ProductPublicListSchema,
     status_code=status.HTTP_200_OK
 )
-async def list_products(search: Optional[str] = Query("None", description=''),
-offset: int = Query(0, ge=0, description=""), limit: int = Query(1, ge=1, le=10),
+async def list_products(search: Optional[str] = Query(None, description=''),
+offset: int = Query(0, ge=0, description=""), limit: int = Query(10, ge=1, le=10),
 session: AsyncSession = Depends(get_session)):
 
     query = select(Product)
@@ -62,11 +62,11 @@ session: AsyncSession = Depends(get_session)):
         search_filter = f"%{search}%"
         query = query.where(Product.name_product.ilike( search_filter) | Product.code_product.ilike(search_filter))
 
-    query.offset(offset).limit(limit)
+    query = query.offset(offset).limit(limit)
 
     result = await session.execute(query)
 
-    products = result.scalars.all()
+    products = result.scalars().all()
 
     return {
         "products":products,

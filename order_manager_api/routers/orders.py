@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from sqlalchemy import select, exists
+from sqlalchemy.orm import selectinload
+from typing import Optional
 from order_manager_api.core.database import get_session
 from order_manager_api.models import Order, OrderItem, Reseller, Product
-from order_manager_api.schemas.orders import OrderPublicSchema, OrderSchema
+from order_manager_api.schemas.orders import OrderPublicSchema, OrderSchema, OrderListPúblicSchema
 
 router = APIRouter()
 
@@ -43,7 +45,47 @@ async def create_order(order: OrderSchema, session: AsyncSession = Depends(get_s
     session.add(new_order)
     await session.commit()
 
-    await session.refresh(new_order)
-    await session.refresh(new_order, ["order_items"])
-
     return new_order
+
+@router.get(
+    path="/",
+    response_model=OrderListPúblicSchema,
+    status_code= status.HTTP_200_OK
+)
+async def list_orders(search: Optional[str] = Query(None, description=""), offset: int = Query(0, ge=0, description=""),
+    limit: int = Query(10, ge=1, le=100), session: AsyncSession = Depends(get_session)):
+
+    query = select(Order).options(selectinload(Order.order_items))
+
+    if search:
+        search_filter = f"%{search}%"
+        query = query.where(Order.status.ilike(search_filter))
+
+    query.offset(offset).limit(limit)
+
+    result = await session.execute(query)
+    orders = result.scalars().all()
+
+    return {
+        "orders":orders,
+        "offset": offset,
+        "limit": limit
+    }
+
+
+@router.delete(
+    path="/{order_id}",
+    status_code= status.HTTP_204_NO_CONTENT
+)
+async def delete_order(order_id: int, session: AsyncSession = Depends(get_session)):
+
+    order = await session.get(Order, order_id)
+
+    if not order:
+        raise HTTPException(
+            status_code= status.HTTP_404_NOT_FOUND,
+            detail="Order not found"
+        )
+
+    await session.delete(order)
+    await session.commit()

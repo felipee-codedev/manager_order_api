@@ -27,5 +27,8 @@ class OrderPublicSchema(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-
+class OrderListPúblicSchema(BaseModel):
+    orders: List[OrderPublicSchema]
+    offset: int
+    limit: int
 

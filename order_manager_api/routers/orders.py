@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 from order_manager_api.core.database import get_session
 from order_manager_api.models import Order, OrderItem, Product, Reseller
 from order_manager_api.schemas.orders import (
-    OrderListPúblicSchema,
+    OrderListPublicSchema,
     OrderPublicSchema,
     OrderSchema,
     OrderUpdateSchema,
@@ -70,7 +70,7 @@ async def create_order(
 
 @router.get(
     path='/',
-    response_model=OrderListPúblicSchema,
+    response_model=OrderListPublicSchema,
     status_code=status.HTTP_200_OK,
 )
 async def list_orders(
@@ -112,7 +112,7 @@ async def update_order(
             status_code=status.HTTP_404_NOT_FOUND, detail='Order not found'
         )
 
-    order_data = order_update.model_dump(exclude_unset=True)
+    # order_data = order_update.model_dump(exclude_unset=True)
 
 
 @router.delete(path='/{order_id}', status_code=status.HTTP_204_NO_CONTENT)

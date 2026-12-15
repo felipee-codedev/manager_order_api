@@ -1,8 +1,11 @@
-from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
-from typing import Optional, List
 from decimal import Decimal
+from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict
+
 from order_manager_api.models.products import ProductType
+
 
 class ProductSchema(BaseModel):
     name_product: str
@@ -12,6 +15,7 @@ class ProductSchema(BaseModel):
     amount: int
     price: Decimal
 
+
 class ProductUpdateSchema(BaseModel):
     name_product: Optional[str]
     type: Optional[ProductType]
@@ -19,7 +23,8 @@ class ProductUpdateSchema(BaseModel):
     description: Optional[str] = None
     amount: Optional[int]
     price: Optional[Decimal]
-    
+
+
 class ProductPublicSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -35,5 +40,5 @@ class ProductPublicSchema(BaseModel):
 
 class ProductPublicListSchema(BaseModel):
     products: List[ProductPublicSchema]
-    offset: int 
-    limit: int 
+    offset: int
+    limit: int

@@ -1,45 +1,65 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, exists
-from sqlalchemy.orm import selectinload
 from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Order, OrderItem, Reseller, Product
-from order_manager_api.schemas.orders import OrderPublicSchema, OrderSchema, OrderListPúblicSchema
+from order_manager_api.models import Order, OrderItem, Product, Reseller
+from order_manager_api.schemas.orders import (
+    OrderListPúblicSchema,
+    OrderPublicSchema,
+    OrderSchema,
+    OrderUpdateSchema,
+)
 
 router = APIRouter()
 
+
 @router.post(
-    path="/",
+    path='/',
     response_model=OrderPublicSchema,
-    status_code= status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
 )
-async def create_order(order: OrderSchema, session: AsyncSession = Depends(get_session)):
+async def create_order(
+    order: OrderSchema, session: AsyncSession = Depends(get_session)
+):
 
     reseller = await session.get(Reseller, order.reseller_id)
 
     if not reseller:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Reseller not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Reseller not found')
 
     new_order = Order(
-        reseller_id = order.reseller_id,
-        status = order.status,
-        description = order.description,
+        reseller_id=order.reseller_id,
+        status=order.status,
+        description=order.description,
     )
 
     for item in order.order_items:
         product = await session.get(Product, item.product_id)
 
         if not product:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, f"Product {item.product_id} not found")
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND,
+                f'Product {item.product_id} not found',
+            )
 
         if product.amount < item.amount:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Insufficient stock for '{product.name_product}'")
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"Insufficient stock for '{product.name_product}'",
+            )
 
         product.amount -= item.amount
 
         new_order.order_items.append(
-            OrderItem(product_id=product.id, amount=item.amount, price_unit=product.price)
+            OrderItem(
+                product_id=product.id,
+                amount=item.amount,
+                price_unit=product.price,
+            )
         )
 
     session.add(new_order)
@@ -47,18 +67,23 @@ async def create_order(order: OrderSchema, session: AsyncSession = Depends(get_s
 
     return new_order
 
+
 @router.get(
-    path="/",
+    path='/',
     response_model=OrderListPúblicSchema,
-    status_code= status.HTTP_200_OK
+    status_code=status.HTTP_200_OK,
 )
-async def list_orders(search: Optional[str] = Query(None, description=""), offset: int = Query(0, ge=0, description=""),
-    limit: int = Query(10, ge=1, le=100), session: AsyncSession = Depends(get_session)):
+async def list_orders(
+    search: Optional[str] = Query(None, description=''),
+    offset: int = Query(0, ge=0, description=''),
+    limit: int = Query(10, ge=1, le=100),
+    session: AsyncSession = Depends(get_session),
+):
 
     query = select(Order).options(selectinload(Order.order_items))
 
     if search:
-        search_filter = f"%{search}%"
+        search_filter = f'%{search}%'
         query = query.where(Order.status.ilike(search_filter))
 
     query.offset(offset).limit(limit)
@@ -66,25 +91,40 @@ async def list_orders(search: Optional[str] = Query(None, description=""), offse
     result = await session.execute(query)
     orders = result.scalars().all()
 
-    return {
-        "orders":orders,
-        "offset": offset,
-        "limit": limit
-    }
+    return {'orders': orders, 'offset': offset, 'limit': limit}
 
 
-@router.delete(
-    path="/{order_id}",
-    status_code= status.HTTP_204_NO_CONTENT
+@router.put(
+    path='/{order_id}',
+    response_model=OrderPublicSchema,
+    status_code=status.HTTP_201_CREATED,
 )
-async def delete_order(order_id: int, session: AsyncSession = Depends(get_session)):
+async def update_order(
+    order_id: int,
+    order_update: OrderUpdateSchema,
+    session: AsyncSession = Depends(get_session),
+):
 
     order = await session.get(Order, order_id)
 
     if not order:
         raise HTTPException(
-            status_code= status.HTTP_404_NOT_FOUND,
-            detail="Order not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail='Order not found'
+        )
+
+    order_data = order_update.model_dump(exclude_unset=True)
+
+
+@router.delete(path='/{order_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_order(
+    order_id: int, session: AsyncSession = Depends(get_session)
+):
+
+    order = await session.get(Order, order_id)
+
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail='Order not found'
         )
 
     await session.delete(order)

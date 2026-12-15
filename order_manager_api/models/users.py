@@ -1,11 +1,9 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, List
 
 from sqlalchemy import func  # -> função de banco de dados
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from order_manager_api.models import Base
-
 
 
 class User(Base):
@@ -19,4 +17,3 @@ class User(Base):
     update_at: Mapped[datetime] = mapped_column(
         onupdate=func.now(), server_default=func.now()
     )
-   

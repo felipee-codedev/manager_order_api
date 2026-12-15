@@ -1,8 +1,13 @@
-from pydantic import BaseModel, ConfigDict, Field,EmailStr
 from datetime import datetime
-from typing import Optional, List
-from order_manager_api.models.resellers import ResellerCity, ResellerState, ResellerCommission
+from typing import List, Optional
 
+from pydantic import BaseModel, ConfigDict, EmailStr
+
+from order_manager_api.models.resellers import (
+    ResellerCity,
+    ResellerCommission,
+    ResellerState,
+)
 
 
 class ResellerSchema(BaseModel):
@@ -28,6 +33,7 @@ class ResellerUpdateSchema(BaseModel):
     status: Optional[bool]
     commission: Optional[ResellerCommission]
 
+
 class ResellerPublicSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
@@ -42,7 +48,8 @@ class ResellerPublicSchema(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+
 class ResellerListPublicSchema(BaseModel):
     resellers: List[ResellerPublicSchema]
-    offset: int 
+    offset: int
     limit: int

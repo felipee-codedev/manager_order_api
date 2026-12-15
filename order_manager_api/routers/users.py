@@ -1,36 +1,49 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, exists
-from fastapi import APIRouter, Depends, HTTPException, status, Query
 from typing import Optional
-from order_manager_api.core.security import hash_password
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import exists, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from order_manager_api.core.database import get_session
+from order_manager_api.core.security import hash_password
 from order_manager_api.models import User
-from order_manager_api.schemas.users import UserSchema, UserUpdateSchema, UserPublicSchema, UserListPublicSchema
-
-
-
+from order_manager_api.schemas.users import (
+    UserListPublicSchema,
+    UserPublicSchema,
+    UserSchema,
+    UserUpdateSchema,
+)
 
 router = APIRouter()
 
-@router.post(
-    path="/", response_model=UserPublicSchema, status_code=status.HTTP_201_CREATED
-)
-async def create_user(user: UserSchema, session: AsyncSession = Depends(get_session)):
 
-    email_exists = await session.scalar(select(exists().where(User.email == user.email)))
+@router.post(
+    path='/',
+    response_model=UserPublicSchema,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_user(
+    user: UserSchema, session: AsyncSession = Depends(get_session)
+):
+
+    email_exists = await session.scalar(
+        select(exists().where(User.email == user.email))
+    )
 
     if email_exists:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already exists",
+            detail='Email already exists',
         )
 
-    username_exists = await session.scalar(select(exists().where(User.username == user.username)))
+    username_exists = await session.scalar(
+        select(exists().where(User.username == user.username))
+    )
 
     if username_exists:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already exists",
+            detail='Username already exists',
         )
 
     new_user = User(
@@ -46,63 +59,88 @@ async def create_user(user: UserSchema, session: AsyncSession = Depends(get_sess
 
 
 @router.get(
-    path="/", response_model=UserListPublicSchema, status_code=status.HTTP_200_OK
+    path='/',
+    response_model=UserListPublicSchema,
+    status_code=status.HTTP_200_OK,
 )
-async def list_users(offset: int = Query(0, ge=0, description="Offset for pagination"),
-    limit: int = Query(10, ge= 1, le= 10),
-    search: Optional[str] = Query(None, description="Search term for filtering users by username or email"),
-    session: AsyncSession = Depends(get_session)):
+async def list_users(
+    offset: int = Query(0, ge=0, description='Offset for pagination'),
+    limit: int = Query(10, ge=1, le=10),
+    search: Optional[str] = Query(
+        None,
+        description='Search term for filtering users by username or email',
+    ),
+    session: AsyncSession = Depends(get_session),
+):
 
     query = select(User)
 
-    if search: 
-        search_filter = f"%{search}%"
-        query = query.where((User.username.like(search_filter)) | (User.email.like(search_filter)))
+    if search:
+        search_filter = f'%{search}%'
+        query = query.where(
+            (User.username.like(search_filter))
+            | (User.email.like(search_filter))
+        )
 
     query = query.offset(offset).limit(limit)
 
     result = await session.execute(query)
     users = result.scalars().all()
 
-    return {
-        "users": users,
-        "offset": offset,
-        "limit": limit
-    }
+    return {'users': users, 'offset': offset, 'limit': limit}
+
 
 @router.put(
-    path="/{user_id}", response_model=UserPublicSchema, status_code=status.HTTP_200_OK
+    path='/{user_id}',
+    response_model=UserPublicSchema,
+    status_code=status.HTTP_200_OK,
 )
-async def update_user(user_id: int, user_update: UserUpdateSchema, session: AsyncSession = Depends(get_session)):
+async def update_user(
+    user_id: int,
+    user_update: UserUpdateSchema,
+    session: AsyncSession = Depends(get_session),
+):
 
     user = await session.get(User, user_id)
 
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found",
+            detail='User not found',
         )
 
     user_data = user_update.model_dump(exclude_unset=True)
 
-    if "username" in user_data:
-        username_exists = await session.scalar(select(exists().where(User.username == user_data["username"]).where(User.id != user_id)))
+    if 'username' in user_data:
+        username_exists = await session.scalar(
+            select(
+                exists()
+                .where(User.username == user_data['username'])
+                .where(User.id != user_id)
+            )
+        )
         if username_exists:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Username already exists",
+                detail='Username already exists',
             )
-        
-    if "email" in user_data:
-        email_exists = await session.scalar(select(exists().where(User.email == user_data["email"]).where(User.id != user_id)))
+
+    if 'email' in user_data:
+        email_exists = await session.scalar(
+            select(
+                exists()
+                .where(User.email == user_data['email'])
+                .where(User.id != user_id)
+            )
+        )
         if email_exists:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already exists",
+                detail='Email already exists',
             )
-        
-    if "password" in user_data:
-        user_data["password"] = hash_password(user_data["password"])
+
+    if 'password' in user_data:
+        user_data['password'] = hash_password(user_data['password'])
 
     for key, value in user_data.items():
         setattr(user, key, value)
@@ -111,16 +149,17 @@ async def update_user(user_id: int, user_update: UserUpdateSchema, session: Asyn
     await session.refresh(user)
     return user
 
-@router.delete(
-    path="/{user_id}", status_code=status.HTTP_204_NO_CONTENT
-)
-async def delete_user(user_id: int, session: AsyncSession = Depends(get_session)):
+
+@router.delete(path='/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: int, session: AsyncSession = Depends(get_session)
+):
     user = await session.get(User, user_id)
 
-    if not user: 
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found",
+            detail='User not found',
         )
 
     await session.delete(user)

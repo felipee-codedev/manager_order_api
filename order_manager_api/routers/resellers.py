@@ -1,11 +1,11 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import exists, select
+from sqlalchemy import exists, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Reseller
+from order_manager_api.models import Reseller, Order
 from order_manager_api.schemas.resellers import (
     ResellerListPublicSchema,
     ResellerPublicSchema,
@@ -227,7 +227,17 @@ async def delete_reseller(
 
     if not reseller:
         raise HTTPException(
-            status=status.HTTP_404_NOT_FOUND, detail='Reseller not found'
+            status_code=status.HTTP_404_NOT_FOUND, detail='Reseller not found'
+        )
+
+    reseller_count = await session.scalar(
+        select(func.count()).select_from(Order).where(Order.reseller_id == reseller_id)
+    )
+
+    if reseller_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Cannot delete reseller with associated order',
         )
 
     await session.delete(reseller)

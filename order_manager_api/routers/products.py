@@ -142,11 +142,11 @@ async def update_product(
             )
 
     for key, value in product_data.items():
-        setattr(Product, key, value)
+        setattr(product, key, value)
 
-    session.add(Product)
+    session.add(product)
     await session.commit()
-    await session.refresh(Product)
+    await session.refresh(product)
 
     return product
 

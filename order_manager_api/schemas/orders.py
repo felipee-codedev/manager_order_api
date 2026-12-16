@@ -21,7 +21,6 @@ class OrderSchema(BaseModel):
 
 
 class OrderUpdateSchema(BaseModel):
-    reseller_id: Optional[int] = None
     status: Optional[OrderStatus] = None
     description: Optional[str] = None
     order_items: Optional[List[OrderItemSchema]] = None

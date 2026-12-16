@@ -1,7 +1,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -64,8 +64,17 @@ async def create_order(
 
     session.add(new_order)
     await session.commit()
+    await session.refresh(new_order)
 
-    return new_order
+    result = await session.execute(
+        select(Order)
+        .options(selectinload(Order.order_items))
+        .where(Order.id == new_order.id)
+    )
+
+    order_with_relations = result.scalar_one()
+
+    return order_with_relations
 
 
 @router.get(
@@ -112,7 +121,51 @@ async def update_order(
             status_code=status.HTTP_404_NOT_FOUND, detail='Order not found'
         )
 
-    # order_data = order_update.model_dump(exclude_unset=True)
+    order_data = order_update.model_dump(exclude_unset=True)
+
+    if 'product_id' in order_data['order_items']['product_id']:
+        product_exists = await session.scalar(
+            select(
+                exists().where(
+                    Product.id == order_data['order_items']['product_id']
+                )
+            )
+        )
+
+        if not product_exists:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail='Product not found',
+            )
+
+    if 'amount' in order_data['order_items']['amount']:
+        amount = await session.scalar(
+            select(Product).where(
+                order_data['order_items']['amount'] > Product.amount
+            )
+        )
+
+        if amount:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail='Insufficient stock',
+            )
+
+    for key, value in order_data.items():
+        setattr(order, key, value)
+
+    await session.commit()
+    await session.refresh(order)
+
+    result = await session.execute(
+        select(Order)
+        .options(selectinload(Order.order_items))
+        .where(Order.id == order_id)
+    )
+
+    order_with_relations = result.scalar_one()
+
+    return order_with_relations
 
 
 @router.delete(path='/{order_id}', status_code=status.HTTP_204_NO_CONTENT)

@@ -1,11 +1,11 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import exists, select, func
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Reseller, Order
+from order_manager_api.models import Order, Reseller
 from order_manager_api.schemas.resellers import (
     ResellerListPublicSchema,
     ResellerPublicSchema,
@@ -231,7 +231,9 @@ async def delete_reseller(
         )
 
     reseller_count = await session.scalar(
-        select(func.count()).select_from(Order).where(Order.reseller_id == reseller_id)
+        select(func.count())
+        .select_from(Order)
+        .where(Order.reseller_id == reseller_id)
     )
 
     if reseller_count > 0:

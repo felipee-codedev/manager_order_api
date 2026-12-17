@@ -1,11 +1,21 @@
 from fastapi import FastAPI, status
 
-from order_manager_api.routers import orders, products, resellers, users
+from order_manager_api.routers import (
+    orders,
+    orders_items,
+    products,
+    resellers,
+    users,
+)
 
 app = FastAPI()
 
 app.include_router(
     router=orders.router, prefix='/api/v1/orders', tags=['orders']
+)
+
+app.include_router(
+    router=orders_items.router, prefix='/api/v1/orders', tags=['orders items']
 )
 
 app.include_router(router=users.router, prefix='/api/v1/users', tags=['users'])

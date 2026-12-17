@@ -1,7 +1,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import exists, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -106,7 +106,7 @@ async def list_orders(
 @router.put(
     path='/{order_id}',
     response_model=OrderPublicSchema,
-    status_code=status.HTTP_201_CREATED,
+    status_code=status.HTTP_200_OK,
 )
 async def update_order(
     order_id: int,
@@ -117,41 +117,9 @@ async def update_order(
     order = await session.get(Order, order_id)
 
     if not order:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail='Order not found'
-        )
+        raise HTTPException(status.HTTP_404_NOT_FOUND, 'Order not found')
 
-    order_data = order_update.model_dump(exclude_unset=True)
-
-    if 'product_id' in order_data['order_items']['product_id']:
-        product_exists = await session.scalar(
-            select(
-                exists().where(
-                    Product.id == order_data['order_items']['product_id']
-                )
-            )
-        )
-
-        if not product_exists:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail='Product not found',
-            )
-
-    if 'amount' in order_data['order_items']['amount']:
-        amount = await session.scalar(
-            select(Product).where(
-                order_data['order_items']['amount'] > Product.amount
-            )
-        )
-
-        if amount:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail='Insufficient stock',
-            )
-
-    for key, value in order_data.items():
+    for key, value in order_update.model_dump(exclude_unset=True).items():
         setattr(order, key, value)
 
     await session.commit()

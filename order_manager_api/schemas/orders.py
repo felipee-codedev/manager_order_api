@@ -1,16 +1,13 @@
 from datetime import datetime
-from decimal import Decimal
 from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from order_manager_api.models.orders import OrderStatus
-
-
-class OrderItemSchema(BaseModel):
-    product_id: int
-    amount: int = Field(gt=0)
-    price_unit: Decimal
+from order_manager_api.schemas.orders_items import (
+    OrderItemPublicSchema,
+    OrderItemSchema,
+)
 
 
 class OrderSchema(BaseModel):
@@ -23,7 +20,6 @@ class OrderSchema(BaseModel):
 class OrderUpdateSchema(BaseModel):
     status: Optional[OrderStatus] = None
     description: Optional[str] = None
-    order_items: Optional[List[OrderItemSchema]] = None
 
 
 class OrderPublicSchema(BaseModel):
@@ -32,7 +28,7 @@ class OrderPublicSchema(BaseModel):
     reseller_id: int
     status: OrderStatus
     description: Optional[str] = None
-    order_items: List[OrderItemSchema]
+    order_items: List[OrderItemPublicSchema]
     created_at: datetime
     updated_at: datetime
 

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -38,6 +38,21 @@ async def add_order_item(
             f'Product {item.product_id} not found',
         )
 
+    item_already_in_order = await session.scalar(
+        select(
+            exists().where(
+                OrderItem.order_id == order_id,
+                OrderItem.product_id == item.product_id,
+            )
+        )
+    )
+
+    if item_already_in_order:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Product '{product.name_product}' is already in this order",
+        )
+
     if product.amount < item.amount:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
@@ -46,17 +61,17 @@ async def add_order_item(
 
     product.amount -= item.amount
 
-    session.add(
-        OrderItem(
-            order_id=order.id,
-            product_id=product.id,
-            amount=item.amount,
-            price_unit=product.price,
-        )
+    new_order_item = OrderItem(
+        order_id=order.id,
+        product_id=product.id,
+        amount=item.amount,
+        price_unit=product.price,
     )
 
+    session.add(new_order_item)
+
     await session.commit()
-    await session.refresh(order)
+    await session.refresh(new_order_item)
 
     result = await session.execute(
         select(Order)
@@ -135,18 +150,6 @@ async def delete_order_item(
 
     if not order_item or order_item.order_id != order_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, 'Order item not found')
-
-    items_count = await session.scalar(
-        select(func.count())
-        .select_from(OrderItem)
-        .where(OrderItem.order_id == order_id)
-    )
-
-    if items_count == 1:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST,
-            'Order must have at least one item',
-        )
 
     product = await session.get(Product, order_item.product_id)
     product.amount += order_item.amount

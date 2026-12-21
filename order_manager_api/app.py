@@ -1,6 +1,7 @@
 from fastapi import FastAPI, status
 
 from order_manager_api.routers import (
+    auth,
     orders,
     orders_items,
     products,
@@ -9,6 +10,7 @@ from order_manager_api.routers import (
 )
 
 app = FastAPI()
+
 
 app.include_router(
     router=orders.router, prefix='/api/v1/orders', tags=['orders']
@@ -19,6 +21,8 @@ app.include_router(
 )
 
 app.include_router(router=users.router, prefix='/api/v1/users', tags=['users'])
+
+app.include_router(router=auth.router, prefix='/api/v1/auth', tags=['auth'])
 
 app.include_router(
     router=resellers.router, prefix='/api/v1/resellers', tags=['resellers']

@@ -17,12 +17,12 @@ class ProductSchema(BaseModel):
 
 
 class ProductUpdateSchema(BaseModel):
-    name_product: Optional[str]
-    type: Optional[ProductType]
-    code_product: Optional[str]
+    name_product: Optional[str] = None
+    type: Optional[ProductType] = None
+    code_product: Optional[str] = None
     description: Optional[str] = None
-    amount: Optional[int]
-    price: Optional[Decimal]
+    amount: Optional[int] = None
+    price: Optional[Decimal] = None
 
 
 class ProductPublicSchema(BaseModel):

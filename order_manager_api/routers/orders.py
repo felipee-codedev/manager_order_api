@@ -1,12 +1,12 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Order, OrderItem, Product, Reseller
+from order_manager_api.models import Order, OrderItem, Reseller
 from order_manager_api.schemas.orders import (
     OrderListPublicSchema,
     OrderPublicSchema,
@@ -37,34 +37,8 @@ async def create_order(
         description=order.description,
     )
 
-    for item in order.order_items:
-        product = await session.get(Product, item.product_id)
-
-        if not product:
-            raise HTTPException(
-                status.HTTP_404_NOT_FOUND,
-                f'Product {item.product_id} not found',
-            )
-
-        if product.amount < item.amount:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                f"Insufficient stock for '{product.name_product}'",
-            )
-
-        product.amount -= item.amount
-
-        new_order.order_items.append(
-            OrderItem(
-                product_id=product.id,
-                amount=item.amount,
-                price_unit=product.price,
-            )
-        )
-
     session.add(new_order)
     await session.commit()
-    await session.refresh(new_order)
 
     result = await session.execute(
         select(Order)
@@ -146,6 +120,18 @@ async def delete_order(
     if not order:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail='Order not found'
+        )
+
+    order_count = await session.scalar(
+        select(func.count())
+        .select_from(OrderItem)
+        .where(OrderItem.order_id == order_id)
+    )
+
+    if order_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Cannot delete order with associated order_items',
         )
 
     await session.delete(order)

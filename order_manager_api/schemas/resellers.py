@@ -23,15 +23,15 @@ class ResellerSchema(BaseModel):
 
 
 class ResellerUpdateSchema(BaseModel):
-    name: Optional[str]
-    cpf: Optional[str]
-    phone: Optional[str]
-    email: Optional[EmailStr]
-    city: Optional[ResellerCity]
+    name: Optional[str] = None
+    cpf: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[EmailStr] = None
+    city: Optional[ResellerCity] = None
     state: Optional[ResellerState]
     address: Optional[str] = None
-    status: Optional[bool]
-    commission: Optional[ResellerCommission]
+    status: Optional[bool] = None
+    commission: Optional[ResellerCommission] = None
 
 
 class ResellerPublicSchema(BaseModel):

@@ -4,7 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Order, OrderItem, Product
+from order_manager_api.core.security import get_current_user
+from order_manager_api.models import Order, OrderItem, Product, User
 from order_manager_api.schemas.orders import OrderPublicSchema
 from order_manager_api.schemas.orders_items import (
     OrderItemSchema,
@@ -22,6 +23,7 @@ router = APIRouter()
 async def add_order_item(
     order_id: int,
     item: OrderItemSchema,
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -94,6 +96,7 @@ async def update_order_item(
     order_id: int,
     item_id: int,
     item_update: OrderItemUpdateSchema,
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -139,6 +142,7 @@ async def update_order_item(
 async def delete_order_item(
     order_id: int,
     item_id: int,
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 

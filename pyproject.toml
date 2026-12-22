@@ -66,9 +66,20 @@ ignore = ['PLR2004', 'PLR0917', 'PLR0913']
 preview = true
 quote-style = 'single'
 
+[tool.pytest.ini_options]
+pythonpath = "."    
+addopts = '-p no:warnings' 
+asyncio_default_fixture_loop_scope = 'function'
+
+[tool.coverage.run]
+concurrency = ["thread", "greenlet"] 
+
 [tool.taskipy.tasks]
 lint = 'ruff check'
 pre_format = 'ruff check --fix'
 format = 'ruff format'
 run = 'fastapi dev order_manager_api/app.py --host 0.0.0.0'
 pre_test = 'task lint'
+test = 'pytest -s -x --cov=order_manager_api -vv'
+post_test = 'coverage html'
+openapi = '''python -c "import json; from order_manager_api.app import app; print(json.dumps(app.openapi(), indent=2, ensure_ascii=False))" > openapi.json'''

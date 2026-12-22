@@ -5,7 +5,8 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Order, Reseller
+from order_manager_api.core.security import get_current_user
+from order_manager_api.models import Order, Reseller, User
 from order_manager_api.schemas.resellers import (
     ResellerListPublicSchema,
     ResellerPublicSchema,
@@ -22,7 +23,9 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
 )
 async def create_reseller(
-    reseller: ResellerSchema, session: AsyncSession = Depends(get_session)
+    reseller: ResellerSchema,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
 
     name_exists = await session.scalar(
@@ -98,9 +101,7 @@ async def list_resellers(
     status_active: Optional[bool] = Query(
         None, description='Filter resellers active'
     ),
-    status_disabled: Optional[bool] = Query(
-        None, description='Filter resellers disabled'
-    ),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -113,11 +114,8 @@ async def list_resellers(
             | (Reseller.email.ilike(search_filter))
         )
 
-    if status_active:
-        query = query.where(Reseller.status == 'True')
-
-    if status_disabled:
-        query = query.where(Reseller.status == 'False')
+    if status_active is not None:
+        query = query.where(Reseller.status == status_active)
 
     query = query.offset(offset).limit(limit)
 
@@ -129,13 +127,14 @@ async def list_resellers(
 
 
 @router.put(
-    path='/{resellers_id}',
+    path='/{reseller_id}',
     response_model=ResellerPublicSchema,
     status_code=status.HTTP_200_OK,
 )
 async def update_reseller(
     reseller_id: int,
     reseller_update: ResellerUpdateSchema,
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -153,7 +152,7 @@ async def update_reseller(
             select(
                 exists()
                 .where(Reseller.name == reseller_data['name'])
-                .where(Reseller.id != reseller_id)
+                .where(Reseller.id != reseller.id)
             )
         )
 
@@ -168,7 +167,7 @@ async def update_reseller(
             select(
                 exists()
                 .where(Reseller.cpf == reseller_data['cpf'])
-                .where(Reseller.id != reseller_id)
+                .where(Reseller.id != reseller.id)
             )
         )
 
@@ -183,7 +182,7 @@ async def update_reseller(
             select(
                 exists()
                 .where(Reseller.phone == reseller_data['phone'])
-                .where(Reseller.id != reseller_id)
+                .where(Reseller.id != reseller.id)
             )
         )
 
@@ -198,7 +197,7 @@ async def update_reseller(
             select(
                 exists()
                 .where(Reseller.email == reseller_data['email'])
-                .where(Reseller.id != reseller_id)
+                .where(Reseller.id != reseller.id)
             )
         )
 
@@ -220,7 +219,9 @@ async def update_reseller(
 
 @router.delete(path='/{reseller_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_reseller(
-    reseller_id: int, session: AsyncSession = Depends(get_session)
+    reseller_id: int,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
 
     reseller = await session.get(Reseller, reseller_id)

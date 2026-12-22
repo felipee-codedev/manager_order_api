@@ -9,7 +9,7 @@ from order_manager_api.routers import (
     users,
 )
 
-app = FastAPI()
+app = FastAPI(title='Order Manager API', version='0.1.0')
 
 
 app.include_router(

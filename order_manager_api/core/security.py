@@ -119,3 +119,11 @@ async def get_current_user(
         )
 
     return user
+
+
+def verify_user_ownership(user: User, user_owner_id: int) -> None:
+    if user.id != user_owner_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='You do not have permission to access this resource',
+        )

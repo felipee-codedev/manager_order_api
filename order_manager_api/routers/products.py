@@ -5,7 +5,8 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Product
+from order_manager_api.core.security import get_current_user
+from order_manager_api.models import Product, User
 from order_manager_api.schemas.products import (
     ProductPublicListSchema,
     ProductPublicSchema,
@@ -22,7 +23,9 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
 )
 async def create_product(
-    product: ProductSchema, session: AsyncSession = Depends(get_session)
+    product: ProductSchema,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
 
     code_product_exists = await session.scalar(
@@ -70,6 +73,7 @@ async def list_products(
     search: Optional[str] = Query(None, description=''),
     offset: int = Query(0, ge=0, description=''),
     limit: int = Query(10, ge=1, le=10),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -99,6 +103,7 @@ async def list_products(
 async def update_product(
     product_id: int,
     product_update: ProductUpdateSchema,
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -153,7 +158,9 @@ async def update_product(
 
 @router.delete(path='/{product_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_product(
-    product_id: int, session: AsyncSession = Depends(get_session)
+    product_id: int,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
 
     product = await session.get(Product, product_id)

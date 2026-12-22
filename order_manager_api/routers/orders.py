@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from order_manager_api.core.database import get_session
-from order_manager_api.models import Order, OrderItem, Reseller
+from order_manager_api.core.security import get_current_user
+from order_manager_api.models import Order, OrderItem, Reseller, User
 from order_manager_api.schemas.orders import (
     OrderListPublicSchema,
     OrderPublicSchema,
@@ -23,7 +24,9 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
 )
 async def create_order(
-    order: OrderSchema, session: AsyncSession = Depends(get_session)
+    order: OrderSchema,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
 
     reseller = await session.get(Reseller, order.reseller_id)
@@ -60,6 +63,7 @@ async def list_orders(
     search: Optional[str] = Query(None, description=''),
     offset: int = Query(0, ge=0, description=''),
     limit: int = Query(10, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -69,7 +73,7 @@ async def list_orders(
         search_filter = f'%{search}%'
         query = query.where(Order.status.ilike(search_filter))
 
-    query.offset(offset).limit(limit)
+    query = query.offset(offset).limit(limit)
 
     result = await session.execute(query)
     orders = result.scalars().all()
@@ -85,6 +89,7 @@ async def list_orders(
 async def update_order(
     order_id: int,
     order_update: OrderUpdateSchema,
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -112,7 +117,9 @@ async def update_order(
 
 @router.delete(path='/{order_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_order(
-    order_id: int, session: AsyncSession = Depends(get_session)
+    order_id: int,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
 
     order = await session.get(Order, order_id)

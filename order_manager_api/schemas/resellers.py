@@ -28,7 +28,7 @@ class ResellerUpdateSchema(BaseModel):
     phone: Optional[str] = None
     email: Optional[EmailStr] = None
     city: Optional[ResellerCity] = None
-    state: Optional[ResellerState]
+    state: Optional[ResellerState] = None
     address: Optional[str] = None
     status: Optional[bool] = None
     commission: Optional[ResellerCommission] = None

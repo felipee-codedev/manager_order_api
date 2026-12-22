@@ -5,7 +5,11 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from order_manager_api.core.database import get_session
-from order_manager_api.core.security import hash_password
+from order_manager_api.core.security import (
+    get_current_user,
+    hash_password,
+    verify_user_ownership,
+)
 from order_manager_api.models import User
 from order_manager_api.schemas.users import (
     UserListPublicSchema,
@@ -70,6 +74,7 @@ async def list_users(
         None,
         description='Search term for filtering users by username or email',
     ),
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
@@ -98,16 +103,11 @@ async def list_users(
 async def update_user(
     user_id: int,
     user_update: UserUpdateSchema,
+    current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
 
-    user = await session.get(User, user_id)
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail='User not found',
-        )
+    verify_user_ownership(current_user, user_id)
 
     user_data = user_update.model_dump(exclude_unset=True)
 
@@ -143,24 +143,20 @@ async def update_user(
         user_data['password'] = hash_password(user_data['password'])
 
     for key, value in user_data.items():
-        setattr(user, key, value)
+        setattr(current_user, key, value)
 
     await session.commit()
-    await session.refresh(user)
-    return user
+    await session.refresh(current_user)
+    return current_user
 
 
 @router.delete(path='/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(
-    user_id: int, session: AsyncSession = Depends(get_session)
+    user_id: int,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ):
-    user = await session.get(User, user_id)
+    verify_user_ownership(current_user, user_id)
 
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail='User not found',
-        )
-
-    await session.delete(user)
+    await session.delete(current_user)
     await session.commit()

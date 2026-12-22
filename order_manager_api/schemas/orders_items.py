@@ -16,5 +16,6 @@ class OrderItemPublicSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     product_id: int
+    name_product: str
     amount: int
     price_unit: Decimal

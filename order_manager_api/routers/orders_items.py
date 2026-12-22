@@ -64,6 +64,7 @@ async def add_order_item(
     new_order_item = OrderItem(
         order_id=order.id,
         product_id=product.id,
+        name_product=product.name_product,
         amount=item.amount,
         price_unit=product.price,
     )

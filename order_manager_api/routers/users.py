@@ -27,7 +27,7 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
 )
 async def create_user(
-    user: UserSchema, session: AsyncSession = Depends(get_session)
+    user: UserSchema, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)
 ):
 
     email_exists = await session.scalar(

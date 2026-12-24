@@ -30,6 +30,12 @@ async def create_user(
     user: UserSchema, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)
 ):
 
+    if current_user.role != 'admin':
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='Only administrators can perform this action',
+        )
+
     email_exists = await session.scalar(
         select(exists().where(User.email == user.email))
     )
@@ -54,6 +60,7 @@ async def create_user(
         username=user.username,
         password=hash_password(user.password),
         email=user.email,
+        role=user.role
     )
 
     session.add(new_user)
@@ -106,8 +113,19 @@ async def update_user(
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
+    if current_user.role != 'admin':
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='Only administrators can perform this action',
+        )
 
-    verify_user_ownership(current_user, user_id)
+    user = await session.get(User, user_id)
+
+    if not user: 
+        raise HTTPException(
+            status_code= status.HTTP_404_NOT_FOUND,
+            detail= "User not found"
+        )
 
     user_data = user_update.model_dump(exclude_unset=True)
 
@@ -143,11 +161,11 @@ async def update_user(
         user_data['password'] = hash_password(user_data['password'])
 
     for key, value in user_data.items():
-        setattr(current_user, key, value)
+        setattr(user, key, value)
 
     await session.commit()
-    await session.refresh(current_user)
-    return current_user
+    await session.refresh(user)
+    return user
 
 
 @router.delete(path='/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
@@ -156,7 +174,20 @@ async def delete_user(
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
-    verify_user_ownership(current_user, user_id)
+    
+    if current_user.role != 'admin':
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='Only administrators can perform this action',
+        )
 
-    await session.delete(current_user)
+    user = await session.get(User, user_id)
+
+    if not user: 
+        raise HTTPException(
+            status_code= status.HTTP_404_NOT_FOUND,
+            detail= "User not found"
+        )
+
+    await session.delete(user)
     await session.commit()

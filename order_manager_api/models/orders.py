@@ -13,10 +13,8 @@ if TYPE_CHECKING:
 
 
 class OrderStatus(str, Enum):
-    PENDING = 'pending'
-    PROCESSING = 'processing'
-    COMPLETED = 'completed'
-    CANCELLED = 'cancelled'
+    EM_SEPARACAO = 'Em separação'
+    ENTREGUE = 'Entregue'
 
 
 class Order(Base):
@@ -25,7 +23,7 @@ class Order(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     reseller_id: Mapped[int] = mapped_column(ForeignKey('resellers.id'))
     status: Mapped[OrderStatus] = mapped_column(
-        String(50), default=OrderStatus.PENDING
+        String(50), default=OrderStatus.EM_SEPARACAO
     )
     description: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -14,7 +14,7 @@
         "operationId": "create_order_api_v1_orders__post",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "requestBody": {
@@ -58,7 +58,7 @@
         "operationId": "list_orders_api_v1_orders__get",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -137,7 +137,7 @@
         "operationId": "update_order_api_v1_orders__order_id__put",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -192,7 +192,7 @@
         "operationId": "delete_order_api_v1_orders__order_id__delete",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -232,7 +232,7 @@
         "operationId": "add_order_item_api_v1_orders__order_id__items_post",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -289,7 +289,7 @@
         "operationId": "update_order_item_api_v1_orders__order_id__items__item_id__patch",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -353,7 +353,7 @@
         "operationId": "delete_order_item_api_v1_orders__order_id__items__item_id__delete",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -400,6 +400,11 @@
         ],
         "summary": "Create User",
         "operationId": "create_user_api_v1_users__post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -441,7 +446,7 @@
         "operationId": "list_users_api_v1_users__get",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -522,7 +527,7 @@
         "operationId": "update_user_api_v1_users__user_id__put",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -577,7 +582,7 @@
         "operationId": "delete_user_api_v1_users__user_id__delete",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -630,9 +635,7 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Token"
-                }
+                "schema": {}
               }
             }
           },
@@ -643,6 +646,25 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Logout",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -661,8 +683,32 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Token"
+                  "$ref": "#/components/schemas/UserPublicSchema"
                 }
               }
             }
@@ -670,7 +716,7 @@
         },
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ]
       }
@@ -684,7 +730,7 @@
         "operationId": "create_reseller_api_v1_resellers__post",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "requestBody": {
@@ -728,7 +774,7 @@
         "operationId": "list_resellers_api_v1_resellers__get",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -825,7 +871,7 @@
         "operationId": "update_reseller_api_v1_resellers__reseller_id__put",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -880,7 +926,7 @@
         "operationId": "delete_reseller_api_v1_resellers__reseller_id__delete",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -920,7 +966,7 @@
         "operationId": "create_product_api_v1_products__post",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "requestBody": {
@@ -964,7 +1010,7 @@
         "operationId": "list_products_api_v1_products__get",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -1043,7 +1089,7 @@
         "operationId": "update_product_api_v1_products__product_id__put",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -1098,7 +1144,7 @@
         "operationId": "delete_product_api_v1_products__product_id__delete",
         "security": [
           {
-            "HTTPBearer": []
+            "APIKeyCookie": []
           }
         ],
         "parameters": [
@@ -1356,10 +1402,8 @@
       "OrderStatus": {
         "type": "string",
         "enum": [
-          "pending",
-          "processing",
-          "completed",
-          "cancelled"
+          "Em separação",
+          "Entregue"
         ],
         "title": "OrderStatus"
       },
@@ -1892,23 +1936,13 @@
         "type": "object",
         "title": "ResellerUpdateSchema"
       },
-      "Token": {
-        "properties": {
-          "access_token": {
-            "type": "string",
-            "title": "Access Token"
-          },
-          "token_type": {
-            "type": "string",
-            "title": "Token Type"
-          }
-        },
-        "type": "object",
-        "required": [
-          "access_token",
-          "token_type"
+      "Role": {
+        "type": "string",
+        "enum": [
+          "user",
+          "admin"
         ],
-        "title": "Token"
+        "title": "Role"
       },
       "UserListPublicSchema": {
         "properties": {
@@ -1986,13 +2020,17 @@
           "password": {
             "type": "string",
             "title": "Password"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
           }
         },
         "type": "object",
         "required": [
           "username",
           "email",
-          "password"
+          "password",
+          "role"
         ],
         "title": "UserSchema"
       },
@@ -2031,6 +2069,16 @@
               }
             ],
             "title": "Password"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2078,9 +2126,10 @@
       }
     },
     "securitySchemes": {
-      "HTTPBearer": {
-        "type": "http",
-        "scheme": "bearer"
+      "APIKeyCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "access_token"
       }
     }
   }

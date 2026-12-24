@@ -9,6 +9,7 @@ from order_manager_api.core.security import (
 )
 from order_manager_api.models.users import User
 from order_manager_api.schemas.auth import LoginRequestSchema
+from order_manager_api.schemas.users import UserPublicSchema
 
 router = APIRouter()
 
@@ -74,3 +75,10 @@ async def refresh_token(
     )
 
     return {'message': 'Token refreshed'}
+
+@router.get(
+    path='/me',
+    response_model=UserPublicSchema,
+)
+async def me(current_user: User = Depends(get_current_user)):
+    return current_user

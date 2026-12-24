@@ -38,6 +38,7 @@ from order_manager_api.models.resellers import (  # noqa: E402
     ResellerCommission,
     ResellerState,
 )
+from order_manager_api.models.users import Role  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -94,6 +95,7 @@ def user_data():
         'username': 'newuser',
         'email': 'newuser@example.com',
         'password': 'newpass123',
+        'role': 'user',
     }
 
 
@@ -121,6 +123,19 @@ async def other_user(session, user_password):
     )
 
 
+@pytest_asyncio.fixture
+async def admin(session, user_password):
+    return await save(
+        session,
+        User(
+            username='admin',
+            email='admin@example.com',
+            password=hash_password(user_password),
+            role=Role.ADM,
+        ),
+    )
+
+
 @pytest.fixture
 def token(user):
     return create_access_token({'sub': str(user.id)})
@@ -135,6 +150,19 @@ def auth_headers(token):
 def auth_client(client, auth_headers):
     """Client autenticado como 'user' (alice)."""
     client.headers.update(auth_headers)
+    return client
+
+
+@pytest.fixture
+def admin_headers(admin):
+    token = create_access_token({'sub': str(admin.id)})
+    return {'Authorization': f'Bearer {token}'}
+
+
+@pytest.fixture
+def admin_client(client, admin_headers):
+    """Client autenticado como 'admin'. Não use junto com 'auth_client'."""
+    client.headers.update(admin_headers)
     return client
 
 
@@ -247,7 +275,7 @@ async def order(session, reseller):
         session,
         Order(
             reseller_id=reseller.id,
-            status=OrderStatus.PENDING,
+            status=OrderStatus.EM_SEPARACAO,
             description='Primeiro pedido',
         ),
     )
@@ -259,7 +287,7 @@ async def other_order(session, reseller):
         session,
         Order(
             reseller_id=reseller.id,
-            status=OrderStatus.COMPLETED,
+            status=OrderStatus.ENTREGUE,
             description='Segundo pedido',
         ),
     )

@@ -149,7 +149,7 @@ async def test_order_default_status(session, reseller):
         select(Order.status).where(Order.id == order.id)
     )
 
-    assert status == OrderStatus.PENDING
+    assert status == OrderStatus.EM_SEPARACAO
 
 
 @pytest.mark.asyncio

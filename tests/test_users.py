@@ -10,8 +10,8 @@ URL = '/api/v1/users/'
 
 
 @pytest.mark.asyncio
-async def test_create_user(client, session, user_data):
-    response = client.post(URL, json=user_data)
+async def test_create_user(admin_client, session, user_data):
+    response = admin_client.post(URL, json=user_data)
 
     assert response.status_code == HTTPStatus.CREATED
     data = response.json()
@@ -33,26 +33,42 @@ async def test_create_user(client, session, user_data):
         ('username', 'alice', 'Username already exists'),
     ],
 )
-def test_create_user_duplicated(client, user, user_data, field, value, detail):
-    response = client.post(URL, json=user_data | {field: value})
+def test_create_user_duplicated(
+    admin_client, user, user_data, field, value, detail
+):
+    response = admin_client.post(URL, json=user_data | {field: value})
 
     assert response.status_code == HTTPStatus.BAD_REQUEST
     assert response.json() == {'detail': detail}
 
 
-def test_create_user_invalid_email(client, user_data):
-    response = client.post(URL, json=user_data | {'email': 'invalid'})
+def test_create_user_invalid_email(admin_client, user_data):
+    response = admin_client.post(URL, json=user_data | {'email': 'invalid'})
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
 
-@pytest.mark.parametrize('field', ['username', 'email', 'password'])
-def test_create_user_missing_field(client, user_data, field):
+@pytest.mark.parametrize('field', ['username', 'email', 'password', 'role'])
+def test_create_user_missing_field(admin_client, user_data, field):
     del user_data[field]
 
-    response = client.post(URL, json=user_data)
+    response = admin_client.post(URL, json=user_data)
 
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('role', ['user', 'admin'])
+async def test_create_user_requires_admin(
+    auth_client, session, user_data, role
+):
+    response = auth_client.post(URL, json=user_data | {'role': role})
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    saved_id = await session.scalar(
+        select(User.id).where(User.email == user_data['email'])
+    )
+    assert saved_id is None
 
 
 def test_list_users_default_pagination(auth_client):
@@ -105,8 +121,8 @@ def test_list_users_invalid_pagination(auth_client, params):
     assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
 
-def test_update_user(auth_client, user):
-    response = auth_client.put(
+def test_update_user(admin_client, user):
+    response = admin_client.put(
         f'{URL}{user.id}',
         json={'username': 'alice2', 'email': 'alice2@example.com'},
     )
@@ -118,16 +134,16 @@ def test_update_user(auth_client, user):
     assert data['email'] == 'alice2@example.com'
 
 
-def test_update_user_partial_keeps_other_fields(auth_client, user):
-    response = auth_client.put(f'{URL}{user.id}', json={'username': 'alice2'})
+def test_update_user_partial_keeps_other_fields(admin_client, user):
+    response = admin_client.put(f'{URL}{user.id}', json={'username': 'alice2'})
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()['username'] == 'alice2'
     assert response.json()['email'] == 'alice@example.com'
 
 
-def test_update_user_with_own_data(auth_client, user):
-    response = auth_client.put(
+def test_update_user_with_unchanged_data(admin_client, user):
+    response = admin_client.put(
         f'{URL}{user.id}',
         json={'username': user.username, 'email': user.email},
     )
@@ -136,8 +152,8 @@ def test_update_user_with_own_data(auth_client, user):
 
 
 @pytest.mark.asyncio
-async def test_update_user_password_is_hashed(auth_client, session, user):
-    response = auth_client.put(
+async def test_update_user_password_is_hashed(admin_client, session, user):
+    response = admin_client.put(
         f'{URL}{user.id}', json={'password': 'changed123'}
     )
 
@@ -157,12 +173,19 @@ async def test_update_user_password_is_hashed(auth_client, session, user):
     ],
 )
 def test_update_user_duplicated(
-    auth_client, user, other_user, payload, detail
+    admin_client, user, other_user, payload, detail
 ):
-    response = auth_client.put(f'{URL}{user.id}', json=payload)
+    response = admin_client.put(f'{URL}{user.id}', json=payload)
 
     assert response.status_code == HTTPStatus.BAD_REQUEST
     assert response.json() == {'detail': detail}
+
+
+def test_update_user_not_found(admin_client):
+    response = admin_client.put(f'{URL}999', json={'username': 'ghost'})
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json() == {'detail': 'User not found'}
 
 
 def test_update_nonexistent_user_is_forbidden(auth_client):
@@ -171,12 +194,19 @@ def test_update_nonexistent_user_is_forbidden(auth_client):
     assert response.status_code == HTTPStatus.FORBIDDEN
 
 
-def test_delete_user(auth_client, user):
-    response = auth_client.delete(f'{URL}{user.id}')
+def test_delete_user(admin_client, user):
+    response = admin_client.delete(f'{URL}{user.id}')
 
     assert response.status_code == HTTPStatus.NO_CONTENT
-    # O token do usuário removido deixa de valer
-    assert auth_client.get(URL).status_code == HTTPStatus.UNAUTHORIZED
+    users = admin_client.get(URL).json()['users']
+    assert user.id not in [u['id'] for u in users]
+
+
+def test_delete_user_not_found(admin_client):
+    response = admin_client.delete(f'{URL}999')
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json() == {'detail': 'User not found'}
 
 
 def test_delete_nonexistent_user_is_forbidden(auth_client):

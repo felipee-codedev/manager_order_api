@@ -12,7 +12,7 @@ def ids(response):
 def test_create_order(auth_client, reseller):
     payload = {
         'reseller_id': reseller.id,
-        'status': 'pending',
+        'status': 'Em separação',
         'description': 'Pedido novo',
     }
 
@@ -26,7 +26,7 @@ def test_create_order(auth_client, reseller):
 
 def test_create_order_reseller_not_found(auth_client):
     response = auth_client.post(
-        URL, json={'reseller_id': 999, 'status': 'pending'}
+        URL, json={'reseller_id': 999, 'status': 'Em separação'}
     )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
@@ -36,7 +36,7 @@ def test_create_order_reseller_not_found(auth_client):
 @pytest.mark.parametrize(
     'payload',
     [
-        {'status': 'pending'},
+        {'status': 'Em separação'},
         {'reseller_id': 1},
         {'reseller_id': 1, 'status': 'unknown'},
     ],
@@ -66,7 +66,7 @@ def test_list_orders_with_items(auth_client, order, other_order, order_item):
 
 
 def test_list_orders_search_by_status(auth_client, order, other_order):
-    response = auth_client.get(URL, params={'search': 'complet'})
+    response = auth_client.get(URL, params={'search': 'entreg'})
 
     assert ids(response) == [other_order.id]
 
@@ -89,23 +89,21 @@ def test_list_orders_invalid_pagination(auth_client, params):
 def test_update_order(auth_client, order, order_item):
     response = auth_client.put(
         f'{URL}{order.id}',
-        json={'status': 'processing', 'description': 'Alterado'},
+        json={'status': 'Entregue', 'description': 'Alterado'},
     )
 
     assert response.status_code == HTTPStatus.OK
     data = response.json()
-    assert data['status'] == 'processing'
+    assert data['status'] == 'Entregue'
     assert data['description'] == 'Alterado'
     assert [i['id'] for i in data['order_items']] == [order_item.id]
 
 
 def test_update_order_partial_keeps_other_fields(auth_client, order):
-    response = auth_client.put(
-        f'{URL}{order.id}', json={'status': 'cancelled'}
-    )
+    response = auth_client.put(f'{URL}{order.id}', json={'status': 'Entregue'})
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json()['status'] == 'cancelled'
+    assert response.json()['status'] == 'Entregue'
     assert response.json()['description'] == 'Primeiro pedido'
 
 
@@ -116,7 +114,7 @@ def test_update_order_invalid_status(auth_client, order):
 
 
 def test_update_order_not_found(auth_client):
-    response = auth_client.put(f'{URL}999', json={'status': 'completed'})
+    response = auth_client.put(f'{URL}999', json={'status': 'Entregue'})
 
     assert response.status_code == HTTPStatus.NOT_FOUND
     assert response.json() == {'detail': 'Order not found'}

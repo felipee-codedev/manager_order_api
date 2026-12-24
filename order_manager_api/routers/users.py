@@ -8,7 +8,6 @@ from order_manager_api.core.database import get_session
 from order_manager_api.core.security import (
     get_current_user,
     hash_password,
-    verify_user_ownership,
 )
 from order_manager_api.models import User
 from order_manager_api.schemas.users import (
@@ -27,7 +26,9 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
 )
 async def create_user(
-    user: UserSchema, session: AsyncSession = Depends(get_session), current_user: User = Depends(get_current_user)
+    user: UserSchema,
+    session: AsyncSession = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
 
     if current_user.role != 'admin':
@@ -60,7 +61,7 @@ async def create_user(
         username=user.username,
         password=hash_password(user.password),
         email=user.email,
-        role=user.role
+        role=user.role,
     )
 
     session.add(new_user)
@@ -121,10 +122,9 @@ async def update_user(
 
     user = await session.get(User, user_id)
 
-    if not user: 
+    if not user:
         raise HTTPException(
-            status_code= status.HTTP_404_NOT_FOUND,
-            detail= "User not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail='User not found'
         )
 
     user_data = user_update.model_dump(exclude_unset=True)
@@ -174,7 +174,7 @@ async def delete_user(
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
-    
+
     if current_user.role != 'admin':
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -183,10 +183,9 @@ async def delete_user(
 
     user = await session.get(User, user_id)
 
-    if not user: 
+    if not user:
         raise HTTPException(
-            status_code= status.HTTP_404_NOT_FOUND,
-            detail= "User not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail='User not found'
         )
 
     await session.delete(user)

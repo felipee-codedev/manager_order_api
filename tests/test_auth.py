@@ -1,6 +1,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
+from http.cookies import SimpleCookie
 
 import jwt
 import pytest
@@ -18,11 +19,13 @@ from order_manager_api.core.security import (
 
 TOKEN_URL = '/api/v1/auth/token'
 REFRESH_URL = '/api/v1/auth/refresh_token'
+LOGOUT_URL = '/api/v1/auth/logout'
+COOKIE_NAME = 'access_token'
 
 PUBLIC_ROUTES = {
     ('GET', '/'),
-    ('POST', '/api/v1/users/'),
     ('POST', TOKEN_URL),
+    ('POST', LOGOUT_URL),
 }
 
 # Lidas da aplicação: uma rota nova entra nos testes de acesso sozinha.
@@ -36,6 +39,29 @@ PRIVATE_ROUTES = sorted(ALL_ROUTES - PUBLIC_ROUTES)
 
 def bearer(token):
     return {'Authorization': f'Bearer {token}'}
+
+
+def get_auth_cookie(response):
+    return SimpleCookie(response.headers['set-cookie'])[COOKIE_NAME]
+
+
+def assert_auth_cookie(response, user):
+    cookie = get_auth_cookie(response)
+
+    assert verify_token(cookie.value)['sub'] == str(user.id)
+    assert cookie['httponly']
+    assert cookie['samesite'] == 'lax'
+    assert cookie['path'] == '/api'
+    assert int(cookie['max-age']) == settings.JWT_EXPIRATION_MINUTES * 60
+
+
+@pytest.fixture
+def cookie_client(client, user, user_password):
+    # O cookie do login fica no client, como no navegador.
+    client.post(
+        TOKEN_URL, json={'email': user.email, 'password': user_password}
+    )
+    return client
 
 
 def test_root(client):
@@ -129,9 +155,9 @@ def test_login(client, user, user_password):
     )
 
     assert response.status_code == HTTPStatus.OK
-    data = response.json()
-    assert data['token_type'] == 'bearer'
-    assert verify_token(data['access_token'])['sub'] == str(user.id)
+    # O token não pode ir no corpo: o JavaScript conseguiria ler.
+    assert response.json() == {'message': 'Logged in'}
+    assert_auth_cookie(response, user)
 
 
 @pytest.mark.parametrize(
@@ -146,6 +172,7 @@ def test_login_invalid_credentials(client, user, email, password):
     assert response.status_code == HTTPStatus.UNAUTHORIZED
     assert response.json() == {'detail': 'Invalid email or password'}
     assert response.headers['WWW-Authenticate'] == 'Bearer'
+    assert 'set-cookie' not in response.headers
 
 
 def test_login_invalid_payload(client):
@@ -161,9 +188,31 @@ def test_refresh_token(client, user, auth_headers):
     response = client.post(REFRESH_URL, headers=auth_headers)
 
     assert response.status_code == HTTPStatus.OK
-    data = response.json()
-    assert data['token_type'] == 'bearer'
-    assert verify_token(data['access_token'])['sub'] == str(user.id)
+    assert response.json() == {'message': 'Token refreshed'}
+    assert_auth_cookie(response, user)
+
+
+def test_refresh_token_with_cookie(cookie_client, user):
+    response = cookie_client.post(REFRESH_URL)
+
+    assert response.status_code == HTTPStatus.OK
+    assert_auth_cookie(response, user)
+
+
+def test_refresh_token_with_invalid_cookie(client):
+    client.cookies.set(COOKIE_NAME, 'not-a-jwt')
+
+    response = client.post(REFRESH_URL)
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+    assert response.json() == {'detail': 'Invalid token'}
+
+
+def test_bearer_takes_precedence_over_cookie(cookie_client):
+    response = cookie_client.post(REFRESH_URL, headers=bearer('not-a-jwt'))
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+    assert response.json() == {'detail': 'Invalid token'}
 
 
 def test_refresh_token_without_credentials(client):
@@ -196,13 +245,34 @@ def test_refresh_token_invalid_subject(client, payload, detail):
     assert response.json() == {'detail': detail}
 
 
-def test_refresh_token_of_deleted_user(client, user, auth_headers):
-    client.delete(f'/api/v1/users/{user.id}', headers=auth_headers)
+def test_refresh_token_of_deleted_user(
+    client, user, auth_headers, admin_headers
+):
+    client.delete(f'/api/v1/users/{user.id}', headers=admin_headers)
 
     response = client.post(REFRESH_URL, headers=auth_headers)
 
     assert response.status_code == HTTPStatus.UNAUTHORIZED
     assert response.json() == {'detail': 'User not found'}
+
+
+# --- POST /logout ---
+
+
+def test_logout(cookie_client):
+    response = cookie_client.post(LOGOUT_URL)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == {'message': 'Logged out'}
+    cookie = get_auth_cookie(response)
+    assert not cookie.value
+    assert cookie['max-age'] == '0'
+    assert cookie['path'] == '/api'
+
+    response = cookie_client.post(REFRESH_URL)
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+    assert response.json() == {'detail': 'Not authenticated'}
 
 
 # --- acesso às rotas ---

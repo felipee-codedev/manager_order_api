@@ -2,7 +2,9 @@ from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, EmailStr
+
 from order_manager_api.models.users import Role
+
 
 class UserSchema(BaseModel):
     username: str
@@ -16,6 +18,7 @@ class UserUpdateSchema(BaseModel):
     email: Optional[EmailStr] = None
     password: Optional[str] = None
     role: Optional[Role] = None
+
 
 class UserPublicSchema(BaseModel):
     id: int

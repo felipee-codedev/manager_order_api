@@ -1,13 +1,17 @@
 from datetime import datetime
 from enum import Enum
-from sqlalchemy import func, String
+
+from sqlalchemy import String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from order_manager_api.models import Base
 
+
 class Role(str, Enum):
     USER = 'user'
     ADM = 'admin'
+
+
 class User(Base):
     __tablename__ = 'users'
 

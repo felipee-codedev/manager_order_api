@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, Optional
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from sqlalchemy import select
@@ -12,7 +12,7 @@ from order_manager_api.core.database import get_session
 from order_manager_api.core.settings import Settings
 from order_manager_api.models import User
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 settings = Settings()
 pwd_context = PasswordHash.recommended()
 
@@ -82,11 +82,24 @@ async def authenticate_user(
 
 
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_session),
 ) -> User:
 
-    payload = verify_token(credentials.credentials)
+    if credentials:
+        token = credentials.credentials  # header Bearer
+    else:
+        token = request.cookies.get('access_token')  # cookie
+
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail='Not authenticated',
+            headers={'WWW-Authenticate': 'Bearer'},
+        )
+
+    payload = verify_token(token)
 
     user_id_str = payload.get('sub')
 
